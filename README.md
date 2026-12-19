@@ -9,3 +9,7 @@ Live: https://kpcstudio.tw/food/ (`?lang=en`, `?lang=ja`)
 - `assets/index.html` – app (also used by the Android WebView wrapper)
 - `build-web.py` – builds the web version into `web/food/`
 - `build.ps1` – builds the Android APK
+
+## License
+
+MIT — see [LICENSE](LICENSE).
