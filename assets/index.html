@@ -1,0 +1,526 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>今天吃什麼</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg) fixed}
+body{margin:0;color:var(--txt);font-family:system-ui,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;text-align:center;min-height:100vh;user-select:none;overflow-x:hidden}
+#app{max-width:1200px;margin:0 auto}
+header{display:flex;flex-wrap:wrap;gap:6px 10px;justify-content:space-between;align-items:center;padding:14px 16px 2px;text-align:left}
+h1{font-size:19px;white-space:nowrap;margin:0;font-weight:800;letter-spacing:1px;background:linear-gradient(90deg,var(--ac),var(--txt));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 10px var(--ac))}
+.sub{font-size:12px;opacity:.7;margin-top:2px}
+.hr{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px}
+#lang{font:inherit;font-size:12px;color:var(--txt);background:var(--btn);border:0;border-radius:999px;padding:6px 8px}
+#themes{display:flex;gap:7px}
+#themes button{width:20px;height:20px;padding:0;border-radius:50%;font-size:0;border:2px solid rgba(255,255,255,.35)}
+#themes .on{border-color:#fff;transform:scale(1.18);box-shadow:0 0 12px var(--ac)}
+button,.btn{font:inherit;color:inherit;background:var(--btn);border:0;border-radius:14px;padding:11px 14px;display:block;text-decoration:none;transition:transform .12s,opacity .12s;cursor:pointer}
+button:active,.btn:active{transform:scale(.96);opacity:.8}
+@media(hover:hover){button:hover,.btn:hover{filter:brightness(1.12)}}
+#cfg{padding:7px 10px;font-size:13px;white-space:nowrap;border-radius:999px;border:1px solid rgba(128,128,128,.3)}
+/* 篩選：手機用選單列，電腦用展開的標籤 */
+#cats,#types,#cnt{display:none}
+#fbar{display:flex;align-items:center;justify-content:space-between;gap:8px;width:calc(100% - 32px);max-width:520px;margin:10px auto 8px;padding:10px 14px;border-radius:16px;font-size:13px;border:1px solid rgba(128,128,128,.3);text-align:left}
+#fbar b{color:var(--ac)}#fbar .n{opacity:.75;white-space:nowrap}
+.fchip{flex:none;white-space:nowrap;border-radius:999px;padding:8px 14px;font-size:14px;border:1px solid rgba(128,128,128,.28);margin:0!important;width:auto!important}
+.fchip.on{background:var(--ac);color:var(--act);font-weight:700;border-color:transparent;box-shadow:0 0 14px var(--ac)}
+#modes{display:flex;gap:3px;padding:4px;width:calc(100% - 24px);max-width:520px;margin:0 auto;background:rgba(128,128,128,.18);border-radius:18px}
+#modes button{flex:1;padding:7px 0;font-size:11px;border-radius:14px;background:transparent;display:flex;flex-direction:column;align-items:center;gap:2px;white-space:nowrap}
+#modes button i{font-style:normal;font-size:19px}
+#modes .on{background:var(--ac);color:var(--act);font-weight:700;box-shadow:0 0 14px var(--ac)}
+#stage{margin:12px auto 0}
+canvas{display:block;margin:0 auto}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:20}
+#go{width:calc(100% - 48px);max-width:340px;margin:16px auto 6px;background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,0) 55%),var(--ac);color:var(--act);font-size:22px;font-weight:800;padding:14px 0;letter-spacing:6px;border-radius:999px;animation:pulse 1.8s infinite}
+#go:disabled{opacity:.55;animation:none}
+@keyframes pulse{0%,100%{box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 0 14px var(--ac)}50%{box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 0 38px var(--ac)}}
+#msg{min-height:20px;color:var(--ac);font-size:14px;padding:0 16px 12px}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(3px);display:flex;align-items:flex-end;justify-content:center;z-index:10}
+.ov.hide{display:none}
+.card{background:var(--card);color:var(--txt);border-radius:26px 26px 0 0;padding:22px 18px 26px;width:100%;max-width:480px;max-height:85vh;overflow:auto;border-top:2px solid var(--ac);box-shadow:0 -6px 30px var(--ac)}
+.card{position:relative}
+#x{position:absolute;top:10px;right:12px;width:36px!important;height:36px;margin:0!important;padding:0;border-radius:50%;font-size:18px;line-height:1;z-index:2}
+.card::before{content:"";display:block;width:42px;height:4px;border-radius:2px;background:rgba(128,128,128,.45);margin:-10px auto 14px}
+.card .btn,.card button{margin:8px 0;width:100%}
+.badge{width:120px;height:120px;border-radius:50%;margin:0 auto 4px;display:flex;align-items:center;justify-content:center;font-size:68px;background:radial-gradient(circle,rgba(255,255,255,.12),transparent 70%);box-shadow:0 0 0 3px var(--ac),0 0 36px var(--ac)}
+.tag{display:inline-block;font-size:12px;padding:3px 12px;border-radius:999px;background:var(--btn);margin:10px 0 2px}
+.card h2{margin:4px 0 4px;font-size:32px;color:var(--ac);text-shadow:0 0 16px var(--ac)}
+.card p{margin:0 0 10px;opacity:.7;font-size:13px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.two button{margin:0!important;font-size:14px}
+.pri{background:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,0) 55%),var(--ac)!important;color:var(--act)!important;font-weight:700;font-size:16px}
+.gh{font-size:13px;opacity:.7;margin:14px 0 6px;text-align:left}
+.gc{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.chip{padding:8px 12px;font-size:15px;width:auto!important;margin:0!important}
+.chip.off{text-decoration:line-through;opacity:.4}
+@media(min-width:700px){.ov{align-items:center}.card{border-radius:26px;border:2px solid var(--ac);box-shadow:0 0 40px var(--ac)}.card::before{display:none}}
+@media(min-width:900px){
+ #app{display:grid;grid-template-columns:minmax(380px,460px) 1fr;gap:28px;min-height:100vh;align-items:center;padding:0 28px}
+ #side{padding:20px 0}
+ header{padding:0 0 8px}
+ h1{font-size:30px}.sub{font-size:14px}
+ #themes button{width:24px;height:24px}
+ #fbar{display:none}
+ #cats,#types{display:flex;flex-wrap:wrap;gap:8px;padding:8px 0 4px}
+ #cnt{display:block;margin:10px 0;font-size:12px;opacity:.7}
+ #modes{width:100%;max-width:none;margin:0}
+ #modes button{font-size:12px}
+ #play{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh}
+ #go{max-width:380px}
+}
+</style></head><body>
+<div id="app"><section id="side">
+<header><div><h1 data-i="title" data-p="🍽 ">🍽 今天吃什麼</h1><div class="sub" data-i="sub">選好料理，30 秒決定</div></div><div class="hr"><div id="themes"></div><select id="lang" aria-label="Language"><option value="zh">中文</option><option value="en">EN</option><option value="ja">日本語</option></select><button id="cfg" data-i="list">📋 清單</button></div></header>
+<button id="fbar"><span>🍽 <b id="fs1"></b></span><span>🥢 <b id="fs2"></b></span><span class="n" id="fn"></span><span>▾</span></button>
+<div id="cats"></div><div id="types"></div><div id="cnt"></div>
+<div id="modes"></div>
+</section><section id="play"><div id="stage"><canvas id="c"></canvas></div>
+<button id="go" data-i="go">開始！</button>
+<div id="msg"></div></section></div>
+<canvas id="fx"></canvas>
+
+<div id="sheet" class="ov hide"><div class="card">
+  <button id="x" aria-label="關閉">✕</button>
+  <div class="badge" id="re"></div><div class="tag" id="rt"></div><h2 id="rn"></h2><p data-i="eat">今天就吃這個吧！</p>
+  <a class="btn pri" id="gm" data-i="map">📍 用 Google 地圖找附近店家</a>
+  <a class="btn" id="gs" data-i="search">🔍 Google 搜尋</a>
+  <div class="two"><button id="again" data-i="again">🔁 再抽一次</button><button id="skip" data-i="skip">🙅 換一個</button></div>
+</div></div>
+
+<div id="fsheet" class="ov hide"><div class="card">
+  <b data-i="cuisine">🍽 料理類型</b><div class="gc" id="sc"></div>
+  <b data-i="staple">🥢 主食</b><div class="gc" id="st"></div>
+  <p id="fcnt"></p>
+  <button id="fdone" class="pri" data-i="done">完成</button>
+</div></div>
+
+<div id="pool" class="ov hide"><div class="card">
+  <b data-i="strike">點一下就劃掉（今天不想吃的）</b>
+  <div id="chips"></div>
+  <button id="reset" data-i="reset">全部恢復</button>
+  <button id="close" class="pri" data-i="done">完成</button>
+</div></div>
+
+<script>
+const LANGS=["zh","en","ja"],UI={"title":["今天吃什麼","What to Eat?","今日なに食べる？"],"sub":["選好料理，30 秒決定","Pick a cuisine, decide in 30s","ジャンルを選んで30秒で決定"],"list":["📋 清單","📋 List","📋 一覧"],"go":["開始！","GO!","スタート"],"deal":["發牌","Deal","配る"],"close":["關閉","Close","閉じる"],"eat":["今天就吃這個吧！","Let's eat this today!","今日はこれに決まり！"],"map":["📍 用 Google 地圖找附近店家","📍 Find nearby on Google Maps","📍 Googleマップで近くの店を探す"],"search":["🔍 Google 搜尋","🔍 Search Google","🔍 Googleで検索"],"again":["🔁 再抽一次","🔁 Spin again","🔁 もう一回"],"skip":["🙅 換一個","🙅 Not this","🙅 別のにする"],"cuisine":["🍽 料理類型","🍽 Cuisine","🍽 ジャンル"],"staple":["🥢 主食","🥢 Type","🥢 種類"],"done":["完成","Done","完了"],"strike":["點一下就劃掉（今天不想吃的）","Tap to cross out what you skip today","今日食べたくないものをタップで除外"],"reset":["全部恢復","Restore all","すべて戻す"],"all":["全部","All","すべて"],"few":["符合條件的料理不足 2 種，請放寬料理或主食的選擇","Fewer than 2 dishes match. Widen your filters.","該当が2品未満です。条件を広げてください"],"retry":["差一點！自動再轉一次 🔁","So close! Spinning again 🔁","惜しい！もう一度回します 🔁"],"same":["三個一樣就開飯","Match 3 to eat","3つ揃えば決定"],"odds":["大當り機率 {0}%，沒中自動補轉","{0}% jackpot, auto re-spin","当たり確率{0}%・外れたら自動再回転"],"p0":["按「發牌」，再用手指捏開牌角","Tap \"Deal\", then peel a corner","「配る」を押して角をめくってね"],"p1":["捏住牌角往內拖，偷看牌面（點一下直接翻開）","Drag a corner to peek (tap to flip)","角をドラッグでのぞき見（タップで開く）"],"p2":["捏住牌角往內拖，偷看牌面","Drag a corner inward to peek","角を内側にドラッグしてのぞく"],"hint":["先選料理與主食（可複選）· 可抽 {0} 道","Choose cuisines and types · {0} dishes","ジャンルと種類を選択（複数可）· 全{0}品"],"now":["目前可抽 {0} 道","{0} dishes available","対象 {0} 品"],"count":["{0} 道","{0} dishes","{0}品"],"near":["{0} 附近","{0} near me","{0} 近く"],"rec":["附近 {0} 推薦","best {0} near me","近くの{0} おすすめ"],"carnival":["🎪 經典嘉年華","🎪 Carnival","🎪 カーニバル"],"cyber":["🌃 賽博霓虹","🌃 Cyber Neon","🌃 サイバーネオン"],"pastel":["🌸 夢幻粉嫩","🌸 Pastel Dream","🌸 ゆめかわ"],"luxury":["👑 奢華黑金","👑 Black & Gold","👑 ブラックゴールド"],"minimal":["⚪ 現代極簡","⚪ Minimal","⚪ ミニマル"],"wheel":["輪盤","Wheel","ルーレット"],"slot":["老虎機","Slots","スロット"],"mary":["麻仔台","Lights","ランプ台"],"pin":["彈珠檯","Pinball","ピンボール"],"peek":["瞇牌","Peek","しぼり"],"ad":["廣告","Advertisement","広告"],"studio":["KPC 電腦工作室","KPC Studio","KPC Studio"],"privacy":["隱私權政策","Privacy Policy","プライバシーポリシー"]},
+TR={"牛肉麵":["Beef Noodle Soup","牛肉麺"],"滷肉飯":["Braised Pork Rice","ルーローハン"],"便當":["Bento Box","お弁当"],"鹽酥雞":["Popcorn Chicken","台湾唐揚げ"],"小籠包":["Soup Dumplings","小籠包"],"水餃":["Boiled Dumplings","水餃子"],"粥品":["Congee","お粥"],"熱炒":["Stir-fry Dishes","台湾炒め物"],"蚵仔煎":["Oyster Omelet","牡蠣オムレツ"],"麻辣燙":["Malatang","麻辣湯"],"火鍋":["Hot Pot","火鍋"],"排骨飯":["Pork Chop Rice","排骨飯"],"炸雞排":["Fried Chicken Cutlet","ジーパイ"],"切仔麵":["Qiezai Noodles","切仔麺"],"控肉飯":["Pork Belly Rice","角煮飯"],"雞肉飯":["Turkey Rice","鶏肉飯"],"魯肉飯":["Minced Pork Rice","魯肉飯"],"担仔麵":["Danzai Noodles","担仔麺"],"陽春麵":["Plain Noodle Soup","素ラーメン台湾風"],"麻醬麵":["Sesame Noodles","胡麻ダレ麺"],"乾拌麵":["Dry Noodles","まぜそば"],"餛飩湯":["Wonton Soup","ワンタンスープ"],"蚵仔麵線":["Oyster Vermicelli","牡蠣そうめん"],"大腸麵線":["Intestine Vermicelli","モツそうめん"],"臭豆腐":["Stinky Tofu","臭豆腐"],"滷味":["Braised Snacks","滷味"],"刈包":["Gua Bao","刈包"],"蔥抓餅":["Scallion Pancake","葱抓餅"],"蛋餅":["Egg Crepe","ダンビン"],"飯糰":["Rice Roll","台湾おにぎり"],"鍋貼":["Potstickers","焼き餃子"],"割包":["Pork Belly Bun","角煮バーガー"],"三杯雞":["Three-Cup Chicken","三杯鶏"],"薑母鴨":["Ginger Duck Pot","生姜鴨鍋"],"羊肉爐":["Lamb Hot Pot","羊肉鍋"],"沙茶火鍋":["Satay Hot Pot","沙茶火鍋"],"豬血糕":["Pig Blood Cake","豚血もち"],"碗粿":["Rice Pudding Bowl","碗粿"],"筒仔米糕":["Tube Sticky Rice","筒入りおこわ"],"米糕":["Sticky Rice","台湾おこわ"],"肉圓":["Ba-wan Meatball","バーワン"],"當歸鴨":["Angelica Duck Soup","当帰鴨スープ"],"鹹酥雞":["Crispy Chicken Bites","鹹酥鶏"],"雞排飯":["Chicken Cutlet Rice","鶏排飯"],"燒肉飯":["BBQ Pork Rice","焼肉飯"],"酸菜白肉鍋":["Sour Cabbage Pot","酸菜白肉鍋"],"壽司":["Sushi","寿司"],"拉麵":["Ramen","ラーメン"],"日式丼飯":["Donburi","丼もの"],"日式咖哩":["Japanese Curry","カレーライス"],"燒肉":["Yakiniku","焼肉"],"鐵板燒":["Teppanyaki","鉄板焼き"],"天婦羅":["Tempura","天ぷら"],"烏龍麵":["Udon","うどん"],"串燒":["Skewers","串焼き"],"炸豬排":["Tonkatsu","とんかつ"],"壽喜燒":["Sukiyaki","すき焼き"],"親子丼":["Oyakodon","親子丼"],"牛丼":["Gyudon","牛丼"],"豚骨拉麵":["Tonkotsu Ramen","豚骨ラーメン"],"味噌拉麵":["Miso Ramen","味噌ラーメン"],"沾麵":["Tsukemen","つけ麺"],"蕎麥麵":["Soba","そば"],"炸蝦":["Fried Shrimp","エビフライ"],"章魚燒":["Takoyaki","たこ焼き"],"大阪燒":["Okonomiyaki","大阪お好み焼き"],"御好燒":["Monjayaki","もんじゃ焼き"],"關東煮":["Oden","おでん"],"生魚片":["Sashimi","刺身"],"握壽司":["Nigiri","握り寿司"],"手卷":["Hand Rolls","手巻き寿司"],"鰻魚飯":["Eel Rice","うな重"],"海鮮丼":["Seafood Bowl","海鮮丼"],"烤魚定食":["Grilled Fish Set","焼き魚定食"],"炸雞塊定食":["Karaage Set","唐揚げ定食"],"涮涮鍋":["Shabu-shabu","しゃぶしゃぶ"],"日式火鍋":["Nabe","寄せ鍋"],"烤雞肉串":["Yakitori","焼き鳥"],"納豆飯":["Natto Rice","納豆ご飯"],"茶泡飯":["Ochazuke","お茶漬け"],"御飯糰":["Onigiri","おにぎり"],"日式煎餃":["Gyoza","餃子"],"天丼":["Tendon","天丼"],"豬排咖哩":["Katsu Curry","カツカレー"],"可樂餅":["Croquette","コロッケ"],"蛋包飯":["Omurice","オムライス"],"抹茶甜點":["Matcha Dessert","抹茶スイーツ"],"漢堡":["Burger","ハンバーガー"],"牛排":["Steak","ステーキ"],"炸雞":["Fried Chicken","フライドチキン"],"早午餐":["Brunch","ブランチ"],"熱狗":["Hot Dog","ホットドッグ"],"BBQ 肋排":["BBQ Ribs","BBQリブ"],"墨西哥塔可":["Tacos","タコス"],"美式鬆餅":["Pancakes","パンケーキ"],"熱壓三明治":["Toasted Sandwich","ホットサンド"],"潛艇堡":["Sub Sandwich","サブマリンサンド"],"披薩餅":["American Pizza","アメリカンピザ"],"起司通心粉":["Mac and Cheese","マカロニチーズ"],"薯條":["French Fries","フライドポテト"],"洋蔥圈":["Onion Rings","オニオンリング"],"烤雞":["Roast Chicken","ローストチキン"],"水牛城雞翅":["Buffalo Wings","バッファローウィング"],"德州烤肉":["Texas BBQ","テキサスBBQ"],"美式炒蛋早餐":["Scrambled Eggs","スクランブルエッグ"],"班尼迪克蛋":["Eggs Benedict","エッグベネディクト"],"法式吐司":["French Toast","フレンチトースト"],"墨西哥捲餅":["Burrito","ブリトー"],"玉米片":["Nachos","ナチョス"],"辣肉醬":["Chili","チリコンカン"],"蛤蜊巧達濃湯":["Clam Chowder","クラムチャウダー"],"凱薩沙拉":["Caesar Salad","シーザーサラダ"],"熱狗堡":["Chili Dog","チリドッグ"],"帕尼尼":["Panini","パニーニ"],"烤牛肋排":["Beef Ribs","ビーフリブ"],"煙燻牛腩":["Smoked Brisket","スモークブリスケット"],"起司漢堡":["Cheeseburger","チーズバーガー"],"雞肉堡":["Chicken Burger","チキンバーガー"],"炸魚薯條":["Fish and Chips","フィッシュ&チップス"],"蘋果派":["Apple Pie","アップルパイ"],"泰式炒河粉":["Pad Thai","パッタイ"],"綠咖哩":["Green Curry","グリーンカレー"],"打拋豬飯":["Basil Pork Rice","ガパオライス"],"冬蔭功":["Tom Yum Goong","トムヤムクン"],"泰式涼拌":["Thai Salad","タイ風サラダ"],"芒果糯米飯":["Mango Sticky Rice","マンゴーもち米"],"泰式酸辣湯":["Tom Yum Soup","トムヤムスープ"],"青木瓜沙拉":["Papaya Salad","ソムタム"],"紅咖哩":["Red Curry","レッドカレー"],"黃咖哩":["Yellow Curry","イエローカレー"],"瑪莎曼咖哩":["Massaman Curry","マッサマンカレー"],"椰奶雞湯":["Tom Kha Gai","トムカーガイ"],"泰式烤雞":["Gai Yang","ガイヤーン"],"泰式炸魚":["Thai Fried Fish","タイ風揚げ魚"],"月亮蝦餅":["Shrimp Pancake","月亮蝦餅"],"泰式炒飯":["Thai Fried Rice","カオパット"],"鳳梨炒飯":["Pineapple Rice","パイナップル炒飯"],"泰式船麵":["Boat Noodles","ボートヌードル"],"泰式檸檬魚":["Lime Steamed Fish","魚のライム蒸し"],"泰式椒麻雞":["Spicy Crispy Chicken","椒麻鶏"],"泰式烤肉串":["Satay","サテ"],"泰式奶茶":["Thai Milk Tea","タイミルクティー"],"椰子冰淇淋":["Coconut Ice Cream","ココナッツアイス"],"酸辣海鮮":["Hot Sour Seafood","酸っぱ辛い海鮮"],"泰式春捲":["Thai Spring Rolls","ポーピア"],"涼拌海鮮":["Seafood Salad","シーフードサラダ"],"泰式豬頸肉":["Pork Neck","コームーヤーン"],"港式點心":["Dim Sum","飲茶点心"],"燒臘":["Cantonese BBQ","香港焼味"],"雲吞麵":["Wonton Noodles","ワンタン麺"],"煲仔飯":["Claypot Rice","土鍋ご飯"],"茶餐廳":["HK Cafe","茶餐廳"],"腸粉":["Rice Noodle Rolls","腸粉"],"港式燒鵝":["Roast Goose","ローストグース"],"叉燒飯":["Char Siu Rice","チャーシュー飯"],"燒味雙拼":["BBQ Combo Rice","焼味二種盛り"],"豉油雞":["Soy Sauce Chicken","醤油鶏"],"白切雞":["Poached Chicken","蒸し鶏"],"蝦餃":["Har Gow","海老餃子"],"燒賣":["Siu Mai","焼売"],"叉燒包":["Char Siu Bao","チャーシューまん"],"鳳爪":["Chicken Feet","鶏の足"],"蘿蔔糕":["Turnip Cake","大根もち"],"港式奶茶":["HK Milk Tea","香港ミルクティー"],"菠蘿油":["Pineapple Bun","パイナップルパン"],"西多士":["HK French Toast","香港フレンチトースト"],"沙嗲牛肉麵":["Satay Beef Noodles","サテ牛肉麺"],"竹昇麵":["Bamboo Noodles","竹昇麺"],"艇仔粥":["Sampan Congee","艇仔粥"],"皮蛋瘦肉粥":["Century Egg Congee","ピータン粥"],"乾炒牛河":["Beef Chow Fun","牛肉炒め麺"],"星洲炒米":["Singapore Noodles","シンガポールビーフン"],"港式茶餐廳套餐":["HK Cafe Set","茶餐廳セット"],"雞蛋仔":["Egg Waffles","エッグワッフル"],"碗仔翅":["Mock Fin Soup","碗仔翅"],"魚蛋粉":["Fish Ball Noodles","魚団子麺"],"咖哩魚蛋":["Curry Fish Balls","カレー魚団子"],"牛腩飯":["Beef Brisket Rice","牛バラ飯"],"豉汁蒸排骨":["Black Bean Ribs","豆豉蒸しスペアリブ"],"蒸魚":["Steamed Fish","蒸し魚"],"韓式炸雞":["Korean Fried Chicken","ヤンニョムチキン"],"部隊鍋":["Army Stew","プデチゲ"],"石鍋拌飯":["Stone Pot Bibimbap","石焼きビビンバ"],"韓式烤肉":["Korean BBQ","韓国焼肉"],"辣炒年糕":["Tteokbokki","トッポギ"],"韓式冷麵":["Naengmyeon","韓国冷麺"],"海鮮煎餅":["Seafood Pancake","海鮮チヂミ"],"泡菜鍋":["Kimchi Stew","キムチチゲ"],"豆腐鍋":["Tofu Stew","豆腐チゲ"],"嫩豆腐湯":["Soft Tofu Soup","スンドゥブ"],"韓式燉雞":["Braised Chicken","タッカンマリ"],"辣雞爪":["Spicy Chicken Feet","タッパル"],"參雞湯":["Ginseng Chicken Soup","サムゲタン"],"馬鈴薯排骨湯":["Gamjatang","カムジャタン"],"烤五花肉":["Grilled Pork Belly","サムギョプサル"],"烤牛小排":["Grilled Short Ribs","牛カルビ焼き"],"紫菜飯捲":["Gimbap","キンパ"],"韓式炸醬麵":["Jajangmyeon","ジャージャー麺"],"炒碼麵":["Jjamppong","チャンポン"],"韓式冷湯":["Cold Soup","韓国冷スープ"],"拌冷麵":["Bibim Naengmyeon","ビビン麺"],"辣炒章魚":["Spicy Octopus","ナクチポックム"],"辣炒豬肉":["Spicy Pork","チェユクポックム"],"泡菜炒飯":["Kimchi Fried Rice","キムチ炒飯"],"韓式拌飯":["Bibimbap","ビビンバ"],"韓式餃子":["Mandu","マンドゥ"],"血腸":["Sundae Sausage","スンデ"],"魚板串":["Fish Cake Skewers","韓国おでん"],"辣燉排骨":["Spicy Braised Ribs","カルビチム"],"韓式烤腸":["Grilled Intestines","コプチャン"],"起司年糕":["Cheese Rice Cake","チーズトッポギ"],"義大利麵":["Pasta","パスタ"],"披薩":["Pizza","ピザ"],"燉飯":["Risotto","リゾット"],"千層麵":["Lasagna","ラザニア"],"焗烤":["Gratin","グラタン"],"提拉米蘇":["Tiramisu","ティラミス"],"瑪格麗特披薩":["Margherita Pizza","マルゲリータ"],"四起司披薩":["Four Cheese Pizza","クアトロフォルマッジ"],"肉醬義大利麵":["Bolognese","ボロネーゼ"],"青醬義大利麵":["Pesto Pasta","ジェノベーゼ"],"奶油培根麵":["Carbonara","カルボナーラ"],"蛤蜊義大利麵":["Vongole","ボンゴレ"],"海鮮義大利麵":["Seafood Pasta","海鮮パスタ"],"墨魚麵":["Squid Ink Pasta","イカ墨パスタ"],"菠菜千層麵":["Spinach Lasagna","ほうれん草ラザニア"],"蘑菇燉飯":["Mushroom Risotto","きのこリゾット"],"海鮮燉飯":["Seafood Risotto","海鮮リゾット"],"義式燉牛膝":["Osso Buco","オッソブーコ"],"義式香腸":["Italian Sausage","サルシッチャ"],"義式薄餅":["Thin Crust Pizza","薄焼きピザ"],"義式烤雞":["Italian Roast Chicken","イタリアンチキン"],"佛卡夏":["Focaccia","フォカッチャ"],"義式蕃茄濃湯":["Tomato Soup","トマトスープ"],"義式餃":["Ravioli","ラビオリ"],"義式冰淇淋":["Gelato","ジェラート"],"義式奶酪":["Panna Cotta","パンナコッタ"],"凱撒沙拉":["Italian Caesar","イタリアンシーザー"],"義式生火腿":["Prosciutto","生ハム"],"卡布里沙拉":["Caprese Salad","カプレーゼ"],"越南河粉":["Pho","フォー"],"越式法國麵包":["Banh Mi","バインミー"],"生春捲":["Fresh Spring Rolls","生春巻き"],"烤肉米線":["Bun Cha","ブンチャー"],"越式煎餅":["Banh Xeo","バインセオ"],"越式牛肉河粉":["Beef Pho","牛肉フォー"],"雞肉河粉":["Chicken Pho","鶏肉フォー"],"越式春捲":["Vietnamese Rolls","ゴイクン"],"炸春捲":["Fried Spring Rolls","揚げ春巻き"],"越式烤豬肉飯":["Grilled Pork Rice","焼き豚ご飯"],"碎米飯":["Broken Rice","コムタム"],"越式法棍":["Vietnamese Baguette","ベトナムバゲット"],"越式涼拌":["Vietnamese Salad","ノム"],"越式咖哩":["Vietnamese Curry","ベトナムカレー"],"越式雞飯":["Vietnamese Chicken Rice","コムガー"],"越式蝦餅":["Shrimp Cakes","海老さつま揚げ"],"越式燉牛肉":["Bo Kho","ボーコー"],"越式炸魚":["Vietnamese Fried Fish","ベトナム揚げ魚"],"越式海鮮湯":["Seafood Sour Soup","海鮮カインチュア"],"越式燒烤":["Vietnamese Grill","ベトナム焼肉"],"越式甜湯":["Che Dessert","チェー"],"越式咖啡":["Vietnamese Coffee","ベトナムコーヒー"],"越式豬腳":["Pork Hock","豚足煮込み"],"越式炒河粉":["Stir-fried Pho","焼きフォー"],"越式牛肉米線":["Bun Bo","ブンボー"],"越式酸辣湯":["Canh Chua","カインチュア"],"摩洛哥塔吉鍋":["Tagine","タジン鍋"],"印度烤餅":["Naan","ナン"],"土耳其烤肉":["Kebab","ケバブ"],"西班牙海鮮飯":["Paella","パエリア"],"德國豬腳":["Pork Knuckle","シュバイネハクセ"],"法式料理":["French Cuisine","フランス料理"],"印度咖哩":["Indian Curry","インドカレー"],"印度烤雞":["Tandoori Chicken","タンドリーチキン"],"印度燉飯":["Biryani","ビリヤニ"],"馬薩拉茶":["Masala Chai","マサラチャイ"],"印度炸餅":["Samosa","サモサ"],"土耳其烤餅":["Pide","ピデ"],"中東烤肉飯":["Kebab Rice","ケバブライス"],"沙威瑪":["Shawarma","シャワルマ"],"鷹嘴豆泥":["Hummus","フムス"],"法拉費":["Falafel","ファラフェル"],"希臘沙拉":["Greek Salad","ギリシャサラダ"],"希臘烤肉串":["Souvlaki","スブラキ"],"希臘穆薩卡":["Moussaka","ムサカ"],"墨西哥烤肉":["Carne Asada","カルネアサダ"],"巴西烤肉":["Churrasco","シュラスコ"],"秘魯檸汁生魚":["Ceviche","セビーチェ"],"阿根廷烤牛排":["Argentine Steak","アルゼンチンステーキ"],"英式炸魚薯條":["British Fish & Chips","英国フィッシュ&チップス"],"德國香腸":["German Sausage","ソーセージ"],"德國酸菜":["Sauerkraut","ザワークラウト"],"法式燉牛肉":["Beef Bourguignon","ブフ・ブルギニョン"],"法式洋蔥湯":["Onion Soup","オニオンスープ"],"法式可頌":["French Croissant","フレンチクロワッサン"],"俄羅斯羅宋湯":["Borscht","ボルシチ"],"俄式水餃":["Pelmeni","ペリメニ"],"蔬食便當":["Veggie Bento","野菜弁当"],"沙拉":["Salad","サラダ"],"素食拉麵":["Veggie Ramen","ベジラーメン"],"蔬菜咖哩":["Vegetable Curry","野菜カレー"],"蔬食漢堡":["Veggie Burger","ベジバーガー"],"水果優格碗":["Fruit Yogurt Bowl","フルーツヨーグルト"],"素滷肉飯":["Vegan Braised Rice","ベジルーローハン"],"素炒麵":["Veggie Fried Noodles","野菜焼きそば"],"素水餃":["Veggie Dumplings","野菜水餃子"],"素小籠包":["Veggie Xiaolongbao","野菜小籠包"],"素羹麵":["Veggie Thick Noodles","とろみベジ麺"],"素食火鍋":["Veggie Hot Pot","ベジ火鍋"],"素鹹酥雞":["Vegan Popcorn Bites","ベジ唐揚げ"],"素食便當":["Vegan Bento","精進弁当"],"素食壽司":["Veggie Sushi","野菜寿司"],"素咖哩飯":["Veggie Curry Rice","ベジカレーライス"],"素燴飯":["Veggie Gravy Rice","野菜あんかけ飯"],"素食炒飯":["Veggie Fried Rice","野菜炒飯"],"素食湯麵":["Veggie Noodle Soup","野菜タンメン"],"素食三明治":["Veggie Sandwich","野菜サンド"],"素食披薩":["Veggie Pizza","ベジピザ"],"素食沙拉":["Vegan Salad","ヴィーガンサラダ"],"豆腐料理":["Tofu Dishes","豆腐料理"],"素炒青菜":["Sauteed Greens","青菜炒め"],"素食粥":["Veggie Congee","野菜粥"],"蔬菜捲餅":["Veggie Wrap","野菜ラップ"],"蔬果汁":["Green Smoothie","野菜ジュース"],"蔬菜湯":["Vegetable Soup","野菜スープ"],"烤蔬菜":["Grilled Veggies","グリル野菜"],"素食義大利麵":["Vegan Pasta","ベジパスタ"],"甜點":["Sweets","スイーツ"],"冰品":["Frozen Treats","冷たいスイーツ"],"豆花":["Tofu Pudding","豆花"],"珍珠奶茶":["Bubble Tea","タピオカミルクティー"],"可麗餅":["Crepes","クレープ"],"蛋糕":["Cake","ケーキ"],"鬆餅":["Waffles","ワッフル"],"布丁":["Pudding","プリン"],"泡芙":["Cream Puffs","シュークリーム"],"馬卡龍":["Macarons","マカロン"],"蛋塔":["Egg Tart","エッグタルト"],"草莓蛋糕":["Strawberry Cake","ショートケーキ"],"巧克力蛋糕":["Chocolate Cake","チョコケーキ"],"起司蛋糕":["Cheesecake","チーズケーキ"],"戚風蛋糕":["Chiffon Cake","シフォンケーキ"],"甜甜圈":["Donuts","ドーナツ"],"可頌":["Croissant","クロワッサン"],"司康":["Scones","スコーン"],"烤布蕾":["Creme Brulee","クレームブリュレ"],"雪花冰":["Snow Ice","雪花氷"],"剉冰":["Shaved Ice","かき氷"],"芒果冰":["Mango Ice","マンゴーかき氷"],"紅豆湯":["Red Bean Soup","ぜんざい"],"芋圓":["Taro Balls","芋団子"],"仙草":["Grass Jelly","仙草ゼリー"],"燒仙草":["Hot Grass Jelly","温かい仙草"],"湯圓":["Tangyuan","白玉団子"],"地瓜球":["Sweet Potato Balls","さつまいもボール"],"冰淇淋":["Ice Cream","アイスクリーム"],"水果塔":["Fruit Tart","フルーツタルト"],"銅鑼燒":["Dorayaki","どら焼き"],"麻糬":["Mochi","お餅"],"日式大福":["Daifuku","大福"],"鯛魚燒":["Taiyaki","たい焼き"],"霜淇淋":["Soft Serve","ソフトクリーム"],"台式":["Taiwanese","台湾料理"],"日式":["Japanese","和食"],"美式":["American","アメリカン"],"泰式":["Thai","タイ料理"],"港式":["Hong Kong","香港料理"],"韓式":["Korean","韓国料理"],"義式":["Italian","イタリアン"],"越式":["Vietnamese","ベトナム料理"],"異國":["World","各国料理"],"素食":["Vegetarian","ベジタリアン"],"麵":["Noodles","麺類"],"飯":["Rice","ご飯もの"],"鍋物":["Hot Pot & Soup","鍋・スープ"],"燒烤炸物":["Grilled & Fried","焼き物・揚げ物"],"小吃點心":["Snacks","軽食・点心"],"健康餐":["Healthy","ヘルシー"]};
+const qs=new URLSearchParams(location.search);let stored=null;try{stored=localStorage.getItem('lang')}catch(e){}
+const nav=(navigator.language||'zh').slice(0,2),LANG=[qs.get('lang'),stored,nav,'en'].find(l=>LANGS.includes(l)),LI=LANGS.indexOf(LANG);
+const L=(k,a)=>UI[k][LI].replace('{0}',a),N=n=>LI&&TR[n]?TR[n][LI-1]:n;
+document.documentElement.lang=['zh-Hant','en','ja'][LI];document.title=L('title');
+document.querySelectorAll('[data-i]').forEach(e=>e.textContent=(e.dataset.p||'')+L(e.dataset.i));
+document.querySelector('#x').setAttribute('aria-label',L('close'));
+const ls=document.querySelector('#lang');ls.value=LANG;
+ls.onchange=()=>{try{localStorage.setItem('lang',ls.value)}catch(e){}const u=new URL(location.href);u.searchParams.set('lang',ls.value);location.replace(u)};
+const MENU={
+台式:[["牛肉麵","🍜"],["滷肉飯","🍚"],["便當","🍱"],["鹽酥雞","🍢"],["小籠包","🥟"],["水餃","🥟"],["粥品","🥣"],["熱炒","🍳"],["蚵仔煎","🍳"],["麻辣燙","🌶️"],["火鍋","🍲"],["排骨飯","🍖"],["炸雞排","🍗"],["切仔麵","🍜"],["控肉飯","🍚"],["雞肉飯","🍚"],["魯肉飯","🍚"],["担仔麵","🍜"],["陽春麵","🍜"],["麻醬麵","🍜"],["乾拌麵","🍜"],["餛飩湯","🥟"],["蚵仔麵線","🍜"],["大腸麵線","🍜"],["臭豆腐","🍢"],["滷味","🍢"],["刈包","🥟"],["蔥抓餅","🥞"],["蛋餅","🥞"],["飯糰","🍙"],["鍋貼","🥟"],["割包","🥟"],["三杯雞","🍗"],["薑母鴨","🍲"],["羊肉爐","🍲"],["沙茶火鍋","🍲"],["豬血糕","🍢"],["碗粿","🍚"],["筒仔米糕","🍚"],["米糕","🍚"],["肉圓","🥟"],["當歸鴨","🍲"],["鹹酥雞","🍗"],["雞排飯","🍗"],["燒肉飯","🍚"],["酸菜白肉鍋","🍲"]],
+日式:[["壽司","🍣"],["拉麵","🍜"],["日式丼飯","🍚"],["日式咖哩","🍛"],["燒肉","🥩"],["鐵板燒","🔥"],["天婦羅","🍤"],["烏龍麵","🍜"],["串燒","🍢"],["炸豬排","🍖"],["壽喜燒","🍲"],["親子丼","🍚"],["牛丼","🍚"],["豚骨拉麵","🍜"],["味噌拉麵","🍜"],["沾麵","🍜"],["蕎麥麵","🍜"],["炸蝦","🍤"],["章魚燒","🐙"],["大阪燒","🥞"],["御好燒","🥞"],["關東煮","🍢"],["生魚片","🍣"],["握壽司","🍣"],["手卷","🍣"],["鰻魚飯","🍚"],["海鮮丼","🍚"],["烤魚定食","🐟"],["炸雞塊定食","🍗"],["涮涮鍋","🍲"],["日式火鍋","🍲"],["烤雞肉串","🍢"],["納豆飯","🍚"],["茶泡飯","🍚"],["御飯糰","🍙"],["日式煎餃","🥟"],["天丼","🍚"],["豬排咖哩","🍛"],["可樂餅","🥔"],["蛋包飯","🍳"],["抹茶甜點","🍵"]],
+美式:[["漢堡","🍔"],["牛排","🥩"],["炸雞","🍗"],["早午餐","🥞"],["熱狗","🌭"],["BBQ 肋排","🍖"],["墨西哥塔可","🌮"],["美式鬆餅","🧇"],["熱壓三明治","🥪"],["潛艇堡","🥪"],["披薩餅","🍕"],["起司通心粉","🧀"],["薯條","🍟"],["洋蔥圈","🧅"],["烤雞","🍗"],["水牛城雞翅","🍗"],["德州烤肉","🍖"],["美式炒蛋早餐","🍳"],["班尼迪克蛋","🍳"],["法式吐司","🍞"],["墨西哥捲餅","🌯"],["玉米片","🌮"],["辣肉醬","🍲"],["蛤蜊巧達濃湯","🍲"],["凱薩沙拉","🥗"],["熱狗堡","🌭"],["帕尼尼","🥪"],["烤牛肋排","🥩"],["煙燻牛腩","🥩"],["起司漢堡","🍔"],["雞肉堡","🍔"],["炸魚薯條","🐟"],["蘋果派","🥧"]],
+泰式:[["泰式炒河粉","🍜"],["綠咖哩","🍛"],["打拋豬飯","🍚"],["冬蔭功","🍲"],["泰式涼拌","🥗"],["芒果糯米飯","🥭"],["泰式酸辣湯","🍲"],["青木瓜沙拉","🥗"],["紅咖哩","🍛"],["黃咖哩","🍛"],["瑪莎曼咖哩","🍛"],["椰奶雞湯","🍲"],["泰式烤雞","🍗"],["泰式炸魚","🐟"],["月亮蝦餅","🍤"],["泰式炒飯","🍚"],["鳳梨炒飯","🍍"],["泰式船麵","🍜"],["泰式檸檬魚","🐟"],["泰式椒麻雞","🍗"],["泰式烤肉串","🍢"],["泰式奶茶","🧋"],["椰子冰淇淋","🍨"],["酸辣海鮮","🦐"],["泰式春捲","🥟"],["涼拌海鮮","🦑"],["泰式豬頸肉","🥩"]],
+港式:[["港式點心","🥟"],["燒臘","🦆"],["雲吞麵","🍜"],["煲仔飯","🍚"],["茶餐廳","🍵"],["腸粉","🥟"],["港式燒鵝","🦆"],["叉燒飯","🍚"],["燒味雙拼","🍖"],["豉油雞","🍗"],["白切雞","🍗"],["蝦餃","🥟"],["燒賣","🥟"],["叉燒包","🥟"],["鳳爪","🍗"],["蘿蔔糕","🍘"],["港式奶茶","🍵"],["菠蘿油","🍞"],["西多士","🍞"],["沙嗲牛肉麵","🍜"],["竹昇麵","🍜"],["艇仔粥","🥣"],["皮蛋瘦肉粥","🥣"],["乾炒牛河","🍜"],["星洲炒米","🍜"],["港式茶餐廳套餐","🍽️"],["雞蛋仔","🥚"],["碗仔翅","🍲"],["魚蛋粉","🍜"],["咖哩魚蛋","🍢"],["牛腩飯","🍚"],["豉汁蒸排骨","🍖"],["蒸魚","🐟"]],
+韓式:[["韓式炸雞","🍗"],["部隊鍋","🍲"],["石鍋拌飯","🍚"],["韓式烤肉","🥩"],["辣炒年糕","🌶️"],["韓式冷麵","🍜"],["海鮮煎餅","🥞"],["泡菜鍋","🍲"],["豆腐鍋","🍲"],["嫩豆腐湯","🍲"],["韓式燉雞","🍗"],["辣雞爪","🍗"],["參雞湯","🍲"],["馬鈴薯排骨湯","🍲"],["烤五花肉","🥩"],["烤牛小排","🥩"],["紫菜飯捲","🍙"],["韓式炸醬麵","🍜"],["炒碼麵","🍜"],["韓式冷湯","🍜"],["拌冷麵","🍜"],["辣炒章魚","🐙"],["辣炒豬肉","🌶️"],["泡菜炒飯","🍚"],["韓式拌飯","🍚"],["韓式餃子","🥟"],["血腸","🍢"],["魚板串","🍢"],["辣燉排骨","🍖"],["韓式烤腸","🌭"],["起司年糕","🧀"]],
+義式:[["義大利麵","🍝"],["披薩","🍕"],["燉飯","🍚"],["千層麵","🍝"],["焗烤","🧀"],["提拉米蘇","🍰"],["瑪格麗特披薩","🍕"],["四起司披薩","🍕"],["肉醬義大利麵","🍝"],["青醬義大利麵","🍝"],["奶油培根麵","🍝"],["蛤蜊義大利麵","🍝"],["海鮮義大利麵","🍝"],["墨魚麵","🍝"],["菠菜千層麵","🍝"],["蘑菇燉飯","🍚"],["海鮮燉飯","🍚"],["義式燉牛膝","🍖"],["義式香腸","🌭"],["義式薄餅","🍕"],["義式烤雞","🍗"],["佛卡夏","🍞"],["義式蕃茄濃湯","🍲"],["義式餃","🥟"],["義式冰淇淋","🍨"],["義式奶酪","🍮"],["凱撒沙拉","🥗"],["義式生火腿","🥓"],["卡布里沙拉","🥗"]],
+越式:[["越南河粉","🍜"],["越式法國麵包","🥖"],["生春捲","🥗"],["烤肉米線","🍜"],["越式煎餅","🥞"],["越式牛肉河粉","🍜"],["雞肉河粉","🍜"],["越式春捲","🥗"],["炸春捲","🥟"],["越式烤豬肉飯","🍚"],["碎米飯","🍚"],["越式法棍","🥖"],["越式涼拌","🥗"],["越式咖哩","🍛"],["越式雞飯","🍚"],["越式蝦餅","🍤"],["越式燉牛肉","🍲"],["越式炸魚","🐟"],["越式海鮮湯","🍲"],["越式燒烤","🍢"],["越式甜湯","🍮"],["越式咖啡","☕"],["越式豬腳","🍖"],["越式炒河粉","🍜"],["越式牛肉米線","🍜"],["越式酸辣湯","🍲"]],
+異國:[["摩洛哥塔吉鍋","🍲"],["印度烤餅","🫓"],["土耳其烤肉","🥙"],["西班牙海鮮飯","🥘"],["德國豬腳","🍖"],["法式料理","🥐"],["印度咖哩","🍛"],["印度烤雞","🍗"],["印度燉飯","🍚"],["馬薩拉茶","🍵"],["印度炸餅","🥟"],["土耳其烤餅","🫓"],["中東烤肉飯","🥙"],["沙威瑪","🥙"],["鷹嘴豆泥","🥣"],["法拉費","🧆"],["希臘沙拉","🥗"],["希臘烤肉串","🍢"],["希臘穆薩卡","🍲"],["墨西哥烤肉","🌮"],["墨西哥捲餅","🌯"],["巴西烤肉","🥩"],["秘魯檸汁生魚","🐟"],["阿根廷烤牛排","🥩"],["英式炸魚薯條","🐟"],["德國香腸","🌭"],["德國酸菜","🥬"],["法式燉牛肉","🍲"],["法式洋蔥湯","🍲"],["法式可頌","🥐"],["俄羅斯羅宋湯","🍲"],["俄式水餃","🥟"]],
+素食:[["蔬食便當","🍱"],["沙拉","🥗"],["素食拉麵","🍜"],["蔬菜咖哩","🍛"],["蔬食漢堡","🍔"],["水果優格碗","🥣"],["素滷肉飯","🍚"],["素炒麵","🍜"],["素水餃","🥟"],["素小籠包","🥟"],["素羹麵","🍜"],["素食火鍋","🍲"],["素鹹酥雞","🍗"],["素食便當","🍱"],["素食壽司","🍣"],["素咖哩飯","🍛"],["素燴飯","🍚"],["素食炒飯","🍚"],["素食湯麵","🍜"],["素食三明治","🥪"],["素食披薩","🍕"],["素食沙拉","🥗"],["豆腐料理","🥣"],["素炒青菜","🥬"],["素食粥","🥣"],["蔬菜捲餅","🌯"],["蔬果汁","🥤"],["蔬菜湯","🍲"],["烤蔬菜","🥦"],["素食義大利麵","🍝"]],
+甜點:[["甜點","🍰"],["冰品","🍧"],["豆花","🍮"],["珍珠奶茶","🧋"],["可麗餅","🥞"],["蛋糕","🎂"],["鬆餅","🧇"],["布丁","🍮"],["泡芙","🍰"],["馬卡龍","🍰"],["蛋塔","🥧"],["草莓蛋糕","🍰"],["巧克力蛋糕","🍫"],["起司蛋糕","🍰"],["戚風蛋糕","🍰"],["甜甜圈","🍩"],["可頌","🥐"],["司康","🥐"],["烤布蕾","🍮"],["雪花冰","🍧"],["剉冰","🍧"],["芒果冰","🥭"],["紅豆湯","🥣"],["芋圓","🍡"],["仙草","🍮"],["燒仙草","🍮"],["湯圓","🍡"],["地瓜球","🍠"],["冰淇淋","🍨"],["水果塔","🥧"],["銅鑼燒","🥞"],["麻糬","🍡"],["日式大福","🍡"],["鯛魚燒","🐟"],["霜淇淋","🍦"]]
+};
+const D=Object.entries(MENU).flatMap(([c,a])=>a.map(d=>[d[0],d[1],c])),CN=Object.keys(MENU),
+TN=['麵','飯','鍋物','燒烤炸物','小吃點心','健康餐'],TE={麵:'🍜',飯:'🍚',鍋物:'🍲',燒烤炸物:'🍗',小吃點心:'🥟',健康餐:'🥗'},
+CE={台式:'🧋',日式:'🍣',美式:'🍔',泰式:'🌶️',港式:'🥟',韓式:'🥘',義式:'🍝',越式:'🍜',異國:'🌍',素食:'🥬',甜點:'🍰'};
+const TG={
+麵:["牛肉麵","切仔麵","拉麵","烏龍麵","泰式炒河粉","雲吞麵","韓式冷麵","義大利麵","千層麵","越南河粉","烤肉米線","素食拉麵","担仔麵","陽春麵","麻醬麵","乾拌麵","蚵仔麵線","大腸麵線","豚骨拉麵","味噌拉麵","沾麵","蕎麥麵","起司通心粉","泰式船麵","沙嗲牛肉麵","竹昇麵","魚蛋粉","韓式炸醬麵","炒碼麵","拌冷麵","肉醬義大利麵","青醬義大利麵","奶油培根麵","蛤蜊義大利麵","海鮮義大利麵","墨魚麵","菠菜千層麵","越式牛肉河粉","雞肉河粉","越式炒河粉","越式牛肉米線","素炒麵","素羹麵","素食湯麵","素食義大利麵"],
+飯:["滷肉飯","便當","排骨飯","粥品","日式丼飯","日式咖哩","綠咖哩","打拋豬飯","煲仔飯","石鍋拌飯","燉飯","西班牙海鮮飯","蔬食便當","蔬菜咖哩","控肉飯","雞肉飯","魯肉飯","飯糰","豬血糕","碗粿","筒仔米糕","米糕","雞排飯","燒肉飯","親子丼","牛丼","鰻魚飯","海鮮丼","納豆飯","茶泡飯","御飯糰","天丼","蛋包飯","泰式炒飯","鳳梨炒飯","叉燒飯","蘿蔔糕","艇仔粥","皮蛋瘦肉粥","牛腩飯","紫菜飯捲","泡菜炒飯","韓式拌飯","起司年糕","蘑菇燉飯","海鮮燉飯","越式烤豬肉飯","碎米飯","越式雞飯","印度燉飯","中東烤肉飯","素滷肉飯","素咖哩飯","素燴飯","素食炒飯","素食粥"],
+鍋物:["火鍋","麻辣燙","壽喜燒","冬蔭功","部隊鍋","摩洛哥塔吉鍋","餛飩湯","鍋貼","薑母鴨","羊肉爐","沙茶火鍋","酸菜白肉鍋","涮涮鍋","日式火鍋","蛤蜊巧達濃湯","泰式酸辣湯","椰奶雞湯","泡菜鍋","豆腐鍋","嫩豆腐湯","參雞湯","馬鈴薯排骨湯","韓式冷湯","義式蕃茄濃湯","越式海鮮湯","越式甜湯","越式酸辣湯","法式洋蔥湯","俄羅斯羅宋湯","素食火鍋","蔬菜湯","紅豆湯"],
+燒烤炸物:["燒肉","牛排","炸雞","BBQ 肋排","韓式烤肉","韓式炸雞","炸雞排","鹽酥雞","串燒","炸豬排","燒臘","德國豬腳","土耳其烤肉","鐵板燒","熱狗","天婦羅","大腸麵線","鍋貼","鹹酥雞","雞排飯","燒肉飯","炸蝦","章魚燒","大阪燒","御好燒","烤魚定食","炸雞塊定食","烤雞肉串","日式煎餃","烤雞","德州烤肉","熱狗堡","烤牛肋排","炸魚薯條","泰式烤雞","泰式炸魚","泰式烤肉串","港式燒鵝","叉燒飯","燒味雙拼","叉燒包","烤五花肉","烤牛小排","韓式炸醬麵","血腸","魚板串","韓式烤腸","義式香腸","義式烤雞","炸春捲","越式烤豬肉飯","越式炸魚","越式燒烤","印度烤雞","印度炸餅","土耳其烤餅","中東烤肉飯","希臘烤肉串","墨西哥烤肉","巴西烤肉","阿根廷烤牛排","英式炸魚薯條","德國香腸","素鹹酥雞","烤蔬菜","烤布蕾","燒仙草","銅鑼燒","鯛魚燒"],
+健康餐:["沙拉","泰式涼拌","生春捲","水果優格碗","蔬食便當","蔬菜咖哩","素食拉麵","蔬食漢堡","壽司","粥品","越南河粉","冬蔭功","豆花","臭豆腐","生魚片","握壽司","手卷","凱薩沙拉","青木瓜沙拉","泰式春捲","涼拌海鮮","艇仔粥","皮蛋瘦肉粥","豉汁蒸排骨","蒸魚","豆腐鍋","嫩豆腐湯","凱撒沙拉","卡布里沙拉","越式春捲","炸春捲","越式涼拌","希臘沙拉","秘魯檸汁生魚","素滷肉飯","素炒麵","素水餃","素小籠包","素羹麵","素食火鍋","素鹹酥雞","素食便當","素食壽司","素咖哩飯","素燴飯","素食炒飯","素食湯麵","素食三明治","素食披薩","素食沙拉","豆腐料理","素炒青菜","素食粥","蔬菜捲餅","蔬果汁","蔬菜湯","烤蔬菜","素食義大利麵"]};
+// 每道菜的主食標籤；沒列到的歸「小吃點心」，素食類一律算健康餐
+D.forEach(d=>{d[3]=Object.keys(TG).filter(t=>TG[t].includes(d[0]));if(d[2]==='素食'&&!d[3].includes('健康餐'))d[3].push('健康餐');if(!d[3].length)d[3]=['小吃點心']});
+
+const THEMES={
+ carnival:{n:"🎪 經典嘉年華",bg:"radial-gradient(circle at 50% 0%,#2b2740,#0e0c18 75%)",ac:"#f0b323",act:"#2a1200",card:"#2a0e0e",txt:"#fff3d6",btn:"#4a1a1a",col:["#b3212b","#1f7a4d","#c9a45c","#8c1d2b","#2f8f5b","#d4a62e","#a3202a","#17613c"],rim:"#f0b323",ball:"#fff1c4",glow:"#ffb52e",spark:["#ffd35a","#fff1c4","#ff9d2e"],body:"#5a2a14",mb:"#9c6428",mt:"#ffe9a8",pins:["#f0b323"],wc:i=>[["#b3212b","#f1e2b5","#1f7a4d","#f1e2b5"][i%4],i%2?"#3a1a0a":"#fff"]},
+ cyber:{n:"🌃 賽博霓虹",bg:"radial-gradient(circle at 50% 0%,#2b2740,#0e0c18 75%)",ac:"#ff2fd1",act:"#fff",card:"#1d0b33",txt:"#ffe9ff",btn:"#3a1a63",col:["#ff2fd1","#00b8d4","#8b5cf6","#ff6b35","#14c97a","#e6b800","#ff4d6d","#3a86ff"],rim:"#00e5ff",ball:"#ffe600",glow:"#ff2fd1",spark:["#ff2fd1","#00e5ff","#ffe600"],body:"#241046",mb:"#0f1538",mt:"#7ff",pins:["#00e5ff","#ff2fd1","#8b5cf6"],wc:i=>[i%2?"#121647":"#0a0d33","#8ff"]},
+ pastel:{n:"🌸 夢幻粉嫩",bg:"radial-gradient(circle at 50% 0%,#2b2740,#0e0c18 75%)",ac:"#e0457b",act:"#fff",card:"#3a2236",txt:"#ffe9f3",btn:"#4a2a45",col:["#f58fb7","#b79cf0","#7fb6f5","#6fd1b8","#f7b955","#f59a9a","#8fcf72","#6fc0e6"],rim:"#ffffff",board:"rgba(255,255,255,.45)",peg:"#c2375f",ball:"#e0457b",glow:"#ffffff",spark:["#ffffff","#ffc1d9","#ffe6f0"],body:"#f8c8dc",mb:"#ffd9e8",mt:"#e0457b",pins:["#f58fb7","#b79cf0","#7fb6f5","#6fd1b8","#f7b955"],wc:i=>[["#ffc8dd","#cdb4ff","#bde0fe","#c1f0dc","#ffe9a8"][i%5],"#5a2a48"]},
+ luxury:{n:"👑 奢華黑金",bg:"radial-gradient(circle at 50% 0%,#2b2740,#0e0c18 75%)",ac:"#d4af37",act:"#1c1400",card:"#15120a",txt:"#fff2cf",btn:"#2e2610",col:["#171717","#b8892b","#262626","#8a6a1d","#171717","#d1a640","#262626","#6f5416"],rim:"#d4af37",ball:"#ffffff",glow:"#d4af37",spark:["#f5d76e","#fff2cf","#d99a2b"],body:"#3a2d12",mb:"#0c0c0c",mt:"#e7c35a",pins:["#d4af37"],wc:i=>i%2?["#d4af37","#1a1200"]:["#121212","#e7c35a"]},
+ minimal:{n:"⚪ 現代極簡",bg:"radial-gradient(circle at 50% 0%,#2b2740,#0e0c18 75%)",ac:"#2f7de1",act:"#fff",card:"#2b2f36",txt:"#f2f4f7",btn:"#343a44",col:["#ef5350","#ffa726","#fdd835","#66bb6a","#26c6da","#42a5f5","#7e57c2","#ec407a"],rim:"#9aa3ad",ball:"#4a5360",glow:"#aab2bc",spark:["#ffa726","#42a5f5","#66bb6a"],body:"#e1e5ea",mb:"#eef0f3",mt:"#222",pins:["#7a8491"],wc:i=>i%2?["#ffffff","#222"]:["#d94040","#fff"]}
+};
+const MODES={
+ wheel:{i:"🎡",t:"輪盤",n:20,H:488},slot:{i:"🎰",t:"老虎機",n:6,H:531},
+ mary:{i:"💡",t:"麻仔台",n:16,H:619},pin:{i:"🎱",t:"彈珠檯",n:6,H:693},peek:{i:"🃏",t:"瞇牌",n:6,H:420}
+};
+const SP={"wheel": {"o": {"carnival": [0.5, 0.421, 0.4867, 0.3812, 0.5047, 0.4585, 0.3883], "cyber": [0.4969, 0.4383, 0.4898, 0.3891, 0.5, 0.451, 0.3953], "pastel": [0.4984, 0.4464, 0.4969, 0.3969, 0.5047, 0.4556, 0.4031], "luxury": [0.4984, 0.421, 0.4867, 0.3852, 0.5008, 0.4464, 0.3984], "minimal": [0.4984, 0.4245, 0.4828, 0.3984, 0.5062, 0.4591, 0.4078]}}, "slot": {"w": {"carnival": [0.1141, 0.2521, 0.6734, 0.4873], "cyber": [0.1078, 0.2172, 0.6828, 0.4926], "pastel": [0.1078, 0.232, 0.6859, 0.4958], "luxury": [0.1125, 0.2161, 0.6797, 0.4926], "minimal": [0.1094, 0.2172, 0.6859, 0.4947]}}, "mary": {"w": {"carnival": [0.1922, 0.2888, 0.5156, 0.3052], "cyber": [0.1859, 0.2634, 0.5344, 0.3161], "pastel": [0.1781, 0.2843, 0.5328, 0.3188], "luxury": [0.1797, 0.2652, 0.5312, 0.3134], "minimal": [0.1766, 0.2643, 0.5312, 0.3152]}}};
+const SPI={};
+function spr(ty){const k=ty+'_'+T.k;let i=SPI[k];if(!i){i=SPI[k]=new Image();i.onload=()=>{if(!busy||mode==='peek')draw()};i.src='img/'+k+'.webp'}return i.complete&&i.naturalWidth?i:null}
+const PT={carnival:'#ffe9a8',cyber:'#7ff',pastel:'#e0457b',luxury:'#e7c35a',minimal:'#fff'};
+const $=s=>document.querySelector(s);
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const q=new URLSearchParams(location.search);
+let cats=new Set(get('cats',CN).filter(c=>CN.includes(c))),types=new Set(get('types',TN).filter(t=>TN.includes(t))),
+  ex=new Set(get('ex',[])),skip=new Set(),mode=q.get('mode')||get('mode','wheel'),T,items=[],theta=0,hl=-1,busy=false,W=360,H=360;
+const cv=$('#c'),ctx=cv.getContext('2d');
+const glow=(c,b)=>{ctx.shadowColor=c;ctx.shadowBlur=b},mod=(a,n)=>((a%n)+n)%n;
+
+function fit(t,maxW,px,bold){const f=p=>ctx.font=(bold?'bold ':'')+p+'px system-ui,sans-serif';f(px);while(px>8&&ctx.measureText(t).width>maxW){px--;f(px)}}
+function layout(){
+  W=360;H=MODES[mode].H;
+  const wide=innerWidth>=900,aw=wide?$('#play').clientWidth-24:innerWidth-24,ah=wide?innerHeight-190:innerHeight-330,
+    w=Math.max(200,Math.min(aw,wide?640:520,ah*W/H)),dpr=Math.min(Math.max(devicePixelRatio||1,w/W),4);
+  cv.style.width=w+'px';cv.style.height=w*H/W+'px';cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+const pool=()=>D.filter(d=>cats.has(d[2])&&d[3].some(t=>types.has(t))&&!ex.has(d[0]));
+function newRound(){
+  const a=pool().filter(d=>!skip.has(d[0]));
+  pk={stage:0};mcur=0;mtrail=[];pb=null;pbFlash={};hl=-1;
+  if(a.length<2){$('#msg').textContent=L('few');items=[];draw();return false}
+  $('#msg').textContent='';
+  for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}
+  const it=a.slice(0,MODES[mode].n);
+  if(mode==='mary'){const base=it.slice();let i=0;while(it.length<16)it.push(base[i++%base.length])}
+  items=it;reels.forEach((r,i)=>r.pos=i);draw();return true;
+}
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  if(!items.length)return;
+  ({wheel:drawWheel,slot:drawSlot,mary:drawMary,pin:drawPin,peek:drawPeek})[mode]();
+}
+function pointer(cx,tipY){
+  ctx.save();glow(T.glow,14);ctx.beginPath();ctx.moveTo(cx-14,2);ctx.lineTo(cx+14,2);ctx.lineTo(cx,tipY);ctx.closePath();
+  ctx.fillStyle=T.ac;ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle='#fff';ctx.stroke();ctx.restore();
+}
+function bulbs(x,y,w,h,n){ // 外框跑馬燈
+  const tk=Date.now()/220|0,per=2*(w+h);
+  for(let i=0;i<n;i++){let d=i/n*per,px,py;
+    if(d<w){px=x+d;py=y}else if(d<w+h){px=x+w;py=y+d-w}else if(d<2*w+h){px=x+w-(d-w-h);py=y+h}else{px=x;py=y+h-(d-2*w-h)}
+    const on=(tk+i)%2||hl>=0;ctx.save();if(on)glow(T.spark[0],8);ctx.globalAlpha=on?1:.35;ctx.beginPath();ctx.arc(px,py,3.2,0,7);ctx.fillStyle=T.spark[i%T.spark.length];ctx.fill();ctx.restore()}
+}
+function drawWheel(){
+  const im=spr('wheel');if(!im)return;
+  const o=SP.wheel.o[T.k],cx=o[4]*W,cy=o[5]*H,R=(o[3]+o[6])/2*W-3,n=items.length,seg=2*Math.PI/n;
+  ctx.drawImage(im,0,0,W,H);
+  ctx.save();ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.clip();
+  items.forEach((d,i)=>{
+    const a0=theta+i*seg-Math.PI/2,[c,tc]=T.wc(i);
+    ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,R+2,a0,a0+seg);ctx.closePath();ctx.fillStyle=c;ctx.fill();
+    const g=ctx.createRadialGradient(cx,cy,0,cx,cy,R);g.addColorStop(0,'#0006');g.addColorStop(.4,'#0000');ctx.fillStyle=g;ctx.fill();
+    ctx.strokeStyle=T.rim;ctx.globalAlpha=.5;ctx.lineWidth=1.2;ctx.stroke();ctx.globalAlpha=1;
+    ctx.save();ctx.translate(cx,cy);ctx.rotate(a0+seg/2);ctx.textAlign='right';ctx.textBaseline='middle';ctx.fillStyle=tc;
+    ctx.font='17px system-ui';ctx.fillText(d[1],R-6,0);fit(N(d[0]),R*.5,12,1);ctx.fillText(N(d[0]),R-30,0,R*.55);ctx.restore();
+  });
+  if(hl>=0){const a0=theta+hl*seg-Math.PI/2;ctx.save();glow('#fff',16);ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,R-2,a0,a0+seg);ctx.closePath();ctx.lineWidth=4;ctx.strokeStyle='#fff';ctx.stroke();ctx.restore()}
+  ctx.restore();
+  ctx.save();ctx.beginPath();ctx.arc(cx,cy,.11*W,0,7);ctx.clip();ctx.drawImage(im,0,0,W,H);ctx.restore();
+}
+function spin(){
+  const n=items.length,seg=2*Math.PI/n,k=Math.random()*n|0,t0=theta;
+  let tg=-(k+.5)*seg+(Math.random()-.5)*seg*.7;while(tg<t0+8*Math.PI)tg+=2*Math.PI;
+  const st=performance.now(),T0=4200;
+  (function f(now){const p=Math.min(1,(now-st)/T0);theta=t0+(tg-t0)*(1-Math.pow(1-p,3.2));draw();p<1?requestAnimationFrame(f):done(k)})(st);
+}
+
+// ===== 老虎機 =====
+const HIT=.9; // 大當り機率；沒中會自動補轉一次，必中
+let reels=[{pos:0},{pos:1},{pos:2}],leverAt=-1e9;
+function drawReels(x0,y0,cw,ch,gap,rows,es,ns){
+  const n=items.length,mid=y0+ch*rows/2,tw=3*cw+2*gap;
+  reels.forEach((r,i)=>{
+    const x=x0+i*(cw+gap);
+    ctx.save();ctx.beginPath();ctx.roundRect(x,y0,cw,ch*rows,8);ctx.clip();
+    ctx.fillStyle='#fdf6e3';ctx.fillRect(x,y0,cw,ch*rows);
+    const c=Math.round(r.pos),e=Math.ceil(rows/2)+1;
+    for(let k=-e;k<=e;k++){const j=c+k,y=mid+(r.pos-j)*ch,d=items[mod(j,n)];
+      ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#2a1b10';
+      ctx.font=es+'px system-ui';ctx.fillText(d[1],x+cw/2,y-ns*.5);
+      fit(N(d[0]),cw-6,ns,1);ctx.fillText(N(d[0]),x+cw/2,y+es*.5+ns*.1,cw-6)}
+    const g=ctx.createLinearGradient(0,y0,0,y0+ch*rows);g.addColorStop(0,'rgba(0,0,0,.55)');g.addColorStop(.3,'rgba(0,0,0,0)');g.addColorStop(.7,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.55)');ctx.fillStyle=g;ctx.fillRect(x,y0,cw,ch*rows);
+    ctx.restore();
+    ctx.save();if(hl>=0)glow(T.ac,18);ctx.lineWidth=hl>=0?4:2;ctx.strokeStyle=hl>=0?'#fff':T.rim;ctx.beginPath();ctx.roundRect(x,y0,cw,ch*rows,8);ctx.stroke();ctx.restore();
+  });
+  ctx.save();glow(T.ac,12);ctx.strokeStyle=T.ac;ctx.lineWidth=3;ctx.strokeRect(x0-4,mid-ch/2,tw+8,ch);
+  ctx.restore();
+}
+function spinReels(targets,durs,cb){
+  const n=items.length,st=performance.now();
+  reels.forEach((r,i)=>{let f=Math.round(r.pos)+14+i*6;while(mod(f,n)!==targets[i])f++;r.spin={s:r.pos,f,t0:st,d:durs[i]}});
+  (function f(now){let alive=false;
+    reels.forEach(r=>{const s=r.spin;if(!s)return;const p=Math.min(1,(now-s.t0)/s.d);r.pos=s.s+(s.f-s.s)*(1-Math.pow(1-p,3));if(p<1)alive=true;else r.spin=null});
+    draw();alive?requestAnimationFrame(f):cb()})(st);
+}
+function runReels(force){
+  const n=items.length,k=Math.random()*n|0,hit=force||Math.random()<HIT,o=(k+1+(Math.random()*(n-1)|0))%n;
+  spinReels([k,k,hit?k:o],[1400,2000,2900],()=>{
+    if(hit){$('#msg').textContent='';done(k)}
+    else{$('#msg').textContent=L('retry');setTimeout(()=>{$('#msg').textContent='';runReels(true)},1000)}
+  });
+}
+function drawSlot(){
+  const im=spr('slot');if(!im)return;
+  const w=SP.slot.w[T.k],wx=w[0]*W,wy=w[1]*H,ww=w[2]*W,wh=w[3]*H,pad=5,gap=5,cw=(ww-2*pad-2*gap)/3,ch=(wh-2*pad)/3;
+  ctx.drawImage(im,0,0,W,H);ctx.fillStyle='#0b0b0e';ctx.fillRect(wx,wy,ww,wh);
+  drawReels(wx+pad,wy+pad,cw,ch,gap,3,Math.min(38,cw*.5),12);
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=PT[T.k];ctx.font='bold 15px system-ui';ctx.fillText(hl>=0?'🎉 JACKPOT！':L('same'),W*.45,H*.855,W*.6);
+  ctx.font='11px system-ui';ctx.globalAlpha=.85;ctx.fillText(L('odds',Math.round(HIT*100)),W*.45,H*.895,W*.65);ctx.globalAlpha=1;
+}
+
+// ===== 麻仔台（小瑪莉）=====
+const RING=(()=>{const a=[];for(let c=0;c<5;c++)a.push([0,c]);for(let r=1;r<5;r++)a.push([r,4]);for(let c=3;c>=0;c--)a.push([4,c]);for(let r=3;r>=1;r--)a.push([r,0]);return a})();
+let mcur=0,mtrail=[];
+function drawMary(){
+  const im=spr('mary');if(!im)return;
+  const w=SP.mary.w[T.k],wx=w[0]*W,wy=w[1]*H,ww=w[2]*W,wh=w[3]*H,cs=Math.floor(Math.min(ww,wh)/5),gx=wx+(ww-5*cs)/2,gy=wy+(wh-5*cs)/2;
+  ctx.drawImage(im,0,0,W,H);ctx.fillStyle='#0b0b0e';ctx.fillRect(wx,wy,ww,wh);
+  items.forEach((d,i)=>{
+    const [r,c]=RING[i],x=gx+c*cs,y=gy+r*cs,lit=i===mcur,tr=mtrail.indexOf(i);
+    ctx.save();if(lit||i===hl)glow(T.ac,10);
+    ctx.beginPath();ctx.roundRect(x+1.5,y+1.5,cs-3,cs-3,5);ctx.fillStyle=lit?T.ac:'#fdf6e3';ctx.fill();
+    if(!lit&&tr>=0){ctx.globalAlpha=.55-tr*.15;ctx.fillStyle=T.ac;ctx.fill();ctx.globalAlpha=1}
+    ctx.lineWidth=i===hl?3:1;ctx.strokeStyle=i===hl?'#fff':T.rim;ctx.stroke();ctx.restore();
+    ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=(cs*.55|0)+'px system-ui';ctx.fillText(d[1],x+cs/2,y+cs/2+1);
+  });
+  const px=gx+cs+2,py=gy+cs+2,pw=3*cs-4,cur=items[mcur];
+  ctx.save();glow(T.glow,8);ctx.beginPath();ctx.roundRect(px,py,pw,pw,8);ctx.fillStyle='#15161c';ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle=T.rim;ctx.stroke();ctx.restore();
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';ctx.font=(pw*.42|0)+'px system-ui';ctx.fillText(cur[1],px+pw/2,py+pw*.38);
+  fit(N(cur[0]),pw-10,16,1);ctx.fillText(N(cur[0]),px+pw/2,py+pw*.78,pw-8);
+}
+function spinMary(){
+  const n=items.length,k=Math.random()*n|0,total=n*3+mod(k-mcur,n);let i=0;
+  (function s(){mtrail.unshift(mcur);mtrail.length=Math.min(mtrail.length,3);mcur=(mcur+1)%n;i++;draw();
+    if(i<total)setTimeout(s,30+380*Math.pow(i/total,3));else done(k)})();
+}
+
+// ===== 彈珠檯 =====
+const BR=6,PR=3.5,L0=31,LANE=315,PB={cx:186.5,cy:235,R:155},SY=513,SB=575,SW=(LANE-L0)/6,LX=329,BUMP=[[128,205],[221,205],[173,262]];
+let pbPins=[],pbWalls=[],pb=null,pbFlash={};
+function makePB(){
+  pbPins=[];
+  for(let r=0;r<6;r++)for(let k=0;k<(r%2?6:7);k++)pbPins.push([L0+(r%2?42:22)+40*k,318+32*r]);
+  [[85,170],[283,170],[128,118],[243,118]].forEach(p=>pbPins.push(p));
+  pbWalls=[[LANE,PB.cy+10,LANE,SB]];
+  for(let i=1;i<6;i++)pbWalls.push([L0+SW*i,SY,L0+SW*i,SB]);
+}
+function segHit(b,ax,ay,bx,by,e){
+  const dx=bx-ax,dy=by-ay;let t=((b.x-ax)*dx+(b.y-ay)*dy)/(dx*dx+dy*dy);t=Math.max(0,Math.min(1,t));
+  const px=ax+t*dx,py=ay+t*dy;let nx=b.x-px,ny=b.y-py;const d=Math.hypot(nx,ny),m=BR+3;
+  if(d>=m||d===0)return;nx/=d;ny/=d;b.x=px+nx*m;b.y=py+ny*m;
+  const rn=b.vx*nx+b.vy*ny;if(rn<0){b.vx-=(1+e)*rn*nx;b.vy-=(1+e)*rn*ny}
+}
+function stepPB(b,h){
+  b.vy+=900*h;b.x+=b.vx*h;b.y+=b.vy*h;
+  if(b.x<L0+BR){b.x=L0+BR;b.vx=-b.vx*.4}if(b.x>W-14-BR){b.x=W-14-BR;b.vx=-b.vx*.4}
+  if(b.x>LANE&&b.y>SY-24){b.y=SY-24;b.vy=Math.min(b.vy,0)*.2}
+  if(b.y<PB.cy){const dx=b.x-PB.cx,dy=b.y-PB.cy,d=Math.hypot(dx,dy),lim=PB.R-BR;
+    if(d>lim){const nx=-dx/d,ny=-dy/d;b.x=PB.cx+dx/d*lim;b.y=PB.cy+dy/d*lim;const vn=b.vx*nx+b.vy*ny;if(vn<0){b.vx-=1.3*vn*nx;b.vy-=1.3*vn*ny;b.vx-=15}}}
+  for(const p of pbPins){const ux=b.x-p[0],uy=b.y-p[1],d=Math.hypot(ux,uy),m=BR+PR;
+    if(d<m&&d>0){const nx=ux/d,ny=uy/d;b.x=p[0]+nx*m;b.y=p[1]+ny*m;const vn=b.vx*nx+b.vy*ny;
+      if(vn<0){b.vx-=1.5*vn*nx;b.vy-=1.5*vn*ny;b.vx+=(Math.random()-.5)*30}}}
+  BUMP.forEach((p,i)=>{const ux=b.x-p[0],uy=b.y-p[1],d=Math.hypot(ux,uy),m=BR+14;
+    if(d<m&&d>0){const nx=ux/d,ny=uy/d;b.x=p[0]+nx*m;b.y=p[1]+ny*m;const vn=b.vx*nx+b.vy*ny;
+      if(vn<0){b.vx-=2.6*vn*nx;b.vy-=2.6*vn*ny;pbFlash[i]=performance.now()}}});
+  pbWalls.forEach(w=>segHit(b,w[0],w[1],w[2],w[3],.4));
+  const sp=Math.hypot(b.vx,b.vy);if(sp>1100){b.vx*=1100/sp;b.vy*=1100/sp}
+}
+function drawPin(){
+  const im=spr('pin');if(!im)return;const k=T.k;
+  ctx.drawImage(im,0,0,W,H);
+  ctx.save();pbPins.forEach((p,i)=>{ctx.fillStyle=T.pins[i%T.pins.length];ctx.beginPath();ctx.arc(p[0],p[1],PR,0,7);ctx.fill()});ctx.restore();
+  const now=performance.now();
+  BUMP.forEach((p,i)=>{const f=Math.max(0,1-(now-(pbFlash[i]||-1e9))/250),bc=k==='minimal'?['#d94040','#2f7de1','#f2efe6'][i]:T.ac;
+    ctx.save();glow(bc,8+18*f);ctx.beginPath();ctx.arc(p[0],p[1],14+3*f,0,7);ctx.fillStyle=f>0?'#fff':bc;ctx.fill();ctx.lineWidth=3;ctx.strokeStyle=T.rim;ctx.stroke();ctx.restore();
+    ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='15px system-ui';ctx.fillStyle=T.act;ctx.fillText(({carnival:'🔔',cyber:'◉',pastel:['❤','★','❤'][i],luxury:'★',minimal:''})[k],p[0],p[1]+1)});
+  items.forEach((d,i)=>{
+    const c=T.col[i%T.col.length],x=L0+i*SW+2,y=SY+3,w=SW-4,h=SB-SY-6;
+    ctx.save();if(i===hl)glow(T.ac,20);
+    const g=ctx.createLinearGradient(0,y,0,y+h);g.addColorStop(0,c+'aa');g.addColorStop(1,c);
+    ctx.beginPath();ctx.roundRect(x,y,w,h,8);ctx.fillStyle=g;ctx.fill();
+    ctx.lineWidth=i===hl?4:1.5;ctx.strokeStyle=i===hl?'#fff':T.rim;ctx.stroke();ctx.restore();
+    ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';ctx.shadowColor='rgba(0,0,0,.6)';ctx.shadowBlur=3;
+    ctx.font='22px system-ui';ctx.fillText(d[1],x+w/2,y+h*.36);
+    fit(N(d[0]),w-4,10,1);ctx.fillText(N(d[0]),x+w/2,y+h*.78,w-2);ctx.shadowBlur=0;
+  });
+  const b=pb||{x:LX,y:SY-30};
+  ctx.save();glow(T.ball,12);const g=ctx.createRadialGradient(b.x-2,b.y-2,1,b.x,b.y,BR);g.addColorStop(0,'#fff');g.addColorStop(1,T.ball);
+  ctx.beginPath();ctx.arc(b.x,b.y,BR,0,7);ctx.fillStyle=g;ctx.fill();ctx.restore();
+}
+function launchPB(){
+  pb={x:LX,y:SY-30,vx:0,vy:0,state:'pull',idle:0};
+  const st=performance.now();let last=st;
+  (function f(now){
+    const dt=Math.min((now-last)/1000,1/30);last=now;
+    if(pb.state==='pull'){const p=Math.min(1,(now-st)/450);pb.y=SY-30+16*p;
+      if(p>=1){pb.state='fly';pb.vy=-(LAUNCH+Math.random()*110);pb.vx=-Math.random()*20}}
+    else{
+      for(let s=0;s<4;s++)stepPB(pb,dt/4);
+      if(pb.y>=SY+10&&pb.x<LANE){const k=Math.max(0,Math.min(5,(pb.x-L0)/SW|0));pb.x=L0+k*SW+SW/2;pb.y=SY+34;draw();return done(k)}
+      if(Math.hypot(pb.vx,pb.vy)<12){pb.idle+=dt;
+        if(pb.idle>.6){if(pb.x>LANE&&pb.y>SY-90)pb.vy=-(LAUNCH+Math.random()*110);else pb.vx=(Math.random()<.5?-1:1)*80;pb.idle=0}}else pb.idle=0;
+      if(now-st>25000){const k=Math.random()*items.length|0;pb.x=L0+k*SW+SW/2;pb.y=SY+34;draw();return done(k)}
+    }
+    draw();requestAnimationFrame(f);
+  })(st);
+}
+let LAUNCH=790;
+// ===== 瞇牌 =====
+const CW=192,CH=280,CX=180,CY=222;
+let pk={stage:0};
+const cardRect=()=>[[CX-CW/2,CY-CH/2],[CX+CW/2,CY-CH/2],[CX+CW/2,CY+CH/2],[CX-CW/2,CY+CH/2]];
+function drawBack(l,t){
+  const im=spr('card');ctx.save();ctx.beginPath();ctx.roundRect(l,t,CW,CH,12);ctx.clip();
+  if(im)ctx.drawImage(im,l,t,CW,CH);else{ctx.fillStyle='#444';ctx.fillRect(l,t,CW,CH)}ctx.restore();
+}
+function drawFace(l,t){
+  const d=items[pk.k]||items[0];
+  ctx.beginPath();ctx.roundRect(l,t,CW,CH,14);ctx.fillStyle='#fdf6e3';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle=T.rim;ctx.stroke();
+  ctx.fillStyle='#2a1b10';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.font='26px system-ui';ctx.fillText(d[1],l+24,t+30);
+  ctx.save();ctx.translate(l+CW-24,t+CH-30);ctx.rotate(Math.PI);ctx.fillText(d[1],0,0);ctx.restore();
+  ctx.font='88px system-ui';ctx.fillText(d[1],l+CW/2,t+CH/2-18);
+  fit(N(d[0]),CW-30,30,1);ctx.fillText(N(d[0]),l+CW/2,t+CH/2+52,CW-24);
+  ctx.font='13px system-ui';ctx.globalAlpha=.6;ctx.fillText((CE[d[2]]||'')+' '+N(d[2]||''),l+CW/2,t+CH/2+82);ctx.globalAlpha=1;
+}
+function clipPoly(poly,M,n,side){
+  const out=[];
+  for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length];
+    const da=side*((a[0]-M[0])*n[0]+(a[1]-M[1])*n[1]),db=side*((b[0]-M[0])*n[0]+(b[1]-M[1])*n[1]);
+    if(da>=0)out.push(a);
+    if((da>=0)!==(db>=0)){const t=da/(da-db);out.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t])}}
+  return out;
+}
+function polyPath(p){ctx.beginPath();p.forEach((v,i)=>i?ctx.lineTo(v[0],v[1]):ctx.moveTo(v[0],v[1]));ctx.closePath()}
+const peelD=()=>{ // 拖曳距離；往卡外拖視為 0
+  if(!pk.C||!pk.P)return 0;const vx=pk.P[0]-pk.C[0],vy=pk.P[1]-pk.C[1],d=Math.hypot(vx,vy);
+  if(d<1||(vx*(CX-pk.C[0])+vy*(CY-pk.C[1]))<=0)return 0;return Math.min(d,Math.hypot(CW,CH));
+};
+function drawPeek(){
+  const l=CX-CW/2,t=CY-CH/2,now=performance.now();
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=T.txt;ctx.globalAlpha=.85;ctx.font='13px system-ui';
+  ctx.fillText(pk.stage===0?L('p0'):pk.stage===1?L('p1'):'',CX,30,W-16);ctx.globalAlpha=1;
+  [[-5,5,-.04],[4,3,.03]].forEach(o=>{ctx.save();ctx.shadowColor='rgba(0,0,0,.45)';ctx.shadowBlur=14;ctx.shadowOffsetY=5;
+    ctx.translate(CX+o[0],CY+o[1]);ctx.rotate(o[2]);ctx.translate(-CX,-CY);drawBack(l,t);ctx.restore()});
+  if(pk.stage===0){ctx.save();ctx.shadowColor='rgba(0,0,0,.5)';ctx.shadowBlur=18;ctx.shadowOffsetY=6;drawBack(l,t);ctx.restore();return}
+  if(pk.anim){const a=pk.anim,p=Math.min(1,(now-a.t0)/a.d),e=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
+    pk.P=[a.from[0]+(a.to[0]-a.from[0])*e,a.from[1]+(a.to[1]-a.from[1])*e];
+    if(p>=1){const k=a.kind;pk.anim=null;if(k==='auto')finishPeek();else pk.P=null}}
+  if(pk.stage===2){const e=Math.min(1,(now-pk.rt)/450);ctx.save();ctx.translate(CX,CY);const s=1+.08*Math.sin(e*Math.PI);ctx.scale(s,s);ctx.translate(-CX,-CY);
+    glow(T.ac,hl>=0?26:14+12*e);drawFace(l,t);ctx.restore();return}
+  const dl=Math.min(1,(now-pk.t0)/350);ctx.save();ctx.globalAlpha=dl;ctx.translate(CX,CY);const sc=.85+.15*dl;ctx.scale(sc,sc);ctx.translate(-CX,-CY);
+  const d=peelD();
+  if(d<2){ctx.shadowColor='rgba(0,0,0,.5)';ctx.shadowBlur=18;ctx.shadowOffsetY=6;drawBack(l,t);ctx.restore();return}
+  const C=pk.C,P=pk.P,len=Math.hypot(P[0]-C[0],P[1]-C[1]),n=[(P[0]-C[0])/len,(P[1]-C[1])/len],M=[(C[0]+P[0])/2,(C[1]+P[1])/2];
+  const rect=cardRect(),stay=clipPoly(rect,M,n,1),src=clipPoly(rect,M,n,-1);
+  if(stay.length>2){ctx.save();polyPath(stay);ctx.clip();drawBack(l,t);
+    const g=ctx.createLinearGradient(M[0],M[1],M[0]+n[0]*60,M[1]+n[1]*60);g.addColorStop(0,'rgba(0,0,0,.4)');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(l-80,t-80,CW+160,CH+160);ctx.restore()}
+  if(src.length>2){
+    const nn=n[0]*M[0]+n[1]*M[1];ctx.save();
+    ctx.transform(1-2*n[0]*n[0],-2*n[0]*n[1],-2*n[0]*n[1],1-2*n[1]*n[1],2*nn*n[0],2*nn*n[1]);
+    polyPath(src);ctx.shadowColor='rgba(0,0,0,.55)';ctx.shadowBlur=16;ctx.fillStyle='#fdf6e3';ctx.fill();ctx.shadowBlur=0;
+    ctx.clip();drawFace(l,t);
+    const g=ctx.createLinearGradient(M[0],M[1],M[0]-n[0]*70,M[1]-n[1]*70);g.addColorStop(0,'rgba(0,0,0,.35)');g.addColorStop(.25,'rgba(255,255,255,.18)');g.addColorStop(1,'rgba(255,255,255,0)');
+    ctx.fillStyle=g;ctx.fillRect(l-80,t-80,CW+160,CH+160);ctx.restore()}
+  ctx.restore();
+}
+function dealPeek(){pk={stage:1,k:Math.random()*items.length|0,t0:performance.now(),C:null,P:null,drag:false,anim:null,moved:0};$('#msg').textContent=L('p2')}
+function finishPeek(){if(pk.stage!==1)return;pk.stage=2;pk.rt=performance.now();pk.drag=false;pk.anim=null;$('#msg').textContent='';setTimeout(()=>done(pk.k),650)}
+const peelThr=()=>.9*CH;
+function autoPeek(){
+  const C=pk.C,dx=CX-C[0],dy=CY-C[1],l=Math.hypot(dx,dy),r=peelThr()+6;
+  pk.P=[C[0],C[1]];pk.anim={kind:'auto',t0:performance.now(),d:900,from:C,to:[C[0]+dx/l*r,C[1]+dy/l*r]};
+}
+const ptr=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]};
+cv.addEventListener('pointerdown',e=>{
+  if(mode!=='peek'||pk.stage!==1||pk.anim||performance.now()-pk.t0<350)return;
+  const p=ptr(e);if(Math.abs(p[0]-CX)>CW/2+24||Math.abs(p[1]-CY)>CH/2+24)return;
+  const C=cardRect().sort((a,b)=>Math.hypot(a[0]-p[0],a[1]-p[1])-Math.hypot(b[0]-p[0],b[1]-p[1]))[0];
+  pk.C=C;pk.P=[C[0],C[1]];pk.start=p;pk.drag=true;pk.moved=0;try{cv.setPointerCapture(e.pointerId)}catch(x){}e.preventDefault();
+});
+cv.addEventListener('pointermove',e=>{
+  if(!pk.drag)return;const p=ptr(e);
+  pk.P=[pk.C[0]+p[0]-pk.start[0],pk.C[1]+p[1]-pk.start[1]];pk.moved=Math.max(pk.moved,Math.hypot(p[0]-pk.start[0],p[1]-pk.start[1]));
+  if(peelD()>=peelThr())finishPeek();
+});
+const peekUp=()=>{
+  if(!pk.drag)return;pk.drag=false;
+  if(pk.moved<8)autoPeek();else if(pk.stage===1)pk.anim={kind:'back',t0:performance.now(),d:260,from:pk.P,to:pk.C};
+};
+cv.addEventListener('pointerup',peekUp);cv.addEventListener('pointercancel',peekUp);
+
+function done(k){
+  hl=k;draw();burst();
+  setTimeout(()=>{const d=items[k];$('#re').textContent=d[1];$('#rt').textContent=(CE[d[2]]||'')+' '+N(d[2]);$('#rn').textContent=N(d[0]);
+    $('#gm').href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(L('near',N(d[0])));
+    if(!inApp)['#gm','#gs'].forEach(i=>{$(i).target='_blank';$(i).rel='noopener'});
+    $('#gs').href='https://www.google.com/search?q='+encodeURIComponent(L('rec',N(d[0])));
+    $('#sheet').classList.remove('hide');$('#sheet').dataset.d=d[0];busy=false;$('#go').disabled=false},900);
+}
+const inApp=/; wv\)/.test(navigator.userAgent);
+function start(){
+  if(busy)return;if(!items.length&&!newRound())return;
+  if(hl>=0&&!newRound())return;
+  busy=true;$('#go').disabled=true;
+  ({wheel:spin,slot:()=>{leverAt=performance.now();runReels(false)},mary:spinMary,pin:launchPB,peek:dealPeek})[mode]();
+}
+function setMode(m){
+  mode=m;if(!q.get('mode'))put('mode',m);
+  document.querySelectorAll('#modes button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
+  $('#go').textContent=L(m==='peek'?'deal':'go');cv.style.touchAction=m==='peek'?'none':'auto';
+  layout();if(m==='pin')makePB();newRound();
+}
+function setTheme(k){
+  T=THEMES[k];T.k=k;if(!q.get('theme'))put('theme',k);const s=document.documentElement.style;
+  [['--bg',T.bg],['--ac',T.ac],['--act',T.act],['--card',T.card],['--txt',T.txt],['--btn',T.btn]].forEach(a=>s.setProperty(a[0],a[1]));
+  document.querySelectorAll('#themes button').forEach(b=>b.classList.toggle('on',b.dataset.t===k));draw();
+}
+const sum=(S,list)=>S.size===list.length?L('all'):[...S].slice(0,2).map(N).join(LI===1?', ':'、')+(S.size>2?'…':'');
+function renderCats(){
+  [{ids:['#cats','#sc'],list:CN,E:CE,k:'cats',g:()=>cats,s:v=>cats=v},{ids:['#types','#st'],list:TN,E:TE,k:'types',g:()=>types,s:v=>types=v}].forEach(o=>{
+    const all=o.g().size===o.list.length;
+    o.ids.forEach(id=>{const el=$(id);el.innerHTML='';
+      const mk=(label,on,fn)=>{const b=document.createElement('button');b.textContent=label;b.className='fchip'+(on?' on':'');
+        b.onclick=()=>{if(busy)return;fn();put(o.k,[...o.g()]);renderCats();newRound()};el.appendChild(b)};
+      mk('✨ '+L('all'),all,()=>o.s(new Set(o.list)));
+      o.list.forEach(c=>mk(o.E[c]+' '+N(c),!all&&o.g().has(c),()=>{const S=o.g();if(all)o.s(new Set([c]));else{S.has(c)?S.delete(c):S.add(c);if(!S.size)o.s(new Set(o.list))}}));
+    });
+  });
+  const n=pool().length;
+  $('#cnt').textContent=L('hint',n);$('#fcnt').textContent=L('now',n);
+  $('#fs1').textContent=sum(cats,CN);$('#fs2').textContent=sum(types,TN);$('#fn').textContent=L('count',n);
+}
+function renderChips(){
+  const box=$('#chips');box.innerHTML='';
+  CN.forEach(c=>{const h=document.createElement('div');h.className='gh';h.textContent=CE[c]+' '+N(c);box.appendChild(h);
+    const g=document.createElement('div');g.className='gc';
+    D.filter(d=>d[2]===c).forEach(d=>{const b=document.createElement('button');b.className='chip'+(ex.has(d[0])?' off':'');b.textContent=d[1]+' '+N(d[0]);
+      b.onclick=()=>{ex.has(d[0])?ex.delete(d[0]):ex.add(d[0]);put('ex',[...ex]);renderChips()};g.appendChild(b)});
+    box.appendChild(g)});
+}
+
+// 背景星光與開獎彩帶
+const fx=$('#fx'),fc=fx.getContext('2d');let FW,FH,stars=[],conf=[],lt=performance.now();
+function fxSize(){FW=fx.width=innerWidth;FH=fx.height=innerHeight;stars=Array.from({length:45},()=>({x:Math.random()*FW,y:Math.random()*FH,r:Math.random()*2+.6,v:Math.random()*12+4,p:Math.random()*6}))}
+function burst(){const r=cv.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,cs=T.spark.concat(T.col);
+  for(let i=0;i<150;i++){const a=Math.random()*7,s=Math.random()*420+120;conf.push({x:cx,y:cy,vx:Math.cos(a)*s,vy:Math.sin(a)*s-250,w:Math.random()*8+5,rot:Math.random()*7,vr:(Math.random()-.5)*14,c:cs[i%cs.length],life:2.8})}}
+function tick(now){
+  const dt=Math.min((now-lt)/1000,.05);lt=now;fc.clearRect(0,0,FW,FH);
+  stars.forEach(s=>{s.y-=s.v*dt;if(s.y<-5){s.y=FH+5;s.x=Math.random()*FW}s.p+=dt*3;fc.globalAlpha=.3+.35*Math.sin(s.p);fc.fillStyle=T.spark[0];fc.beginPath();fc.arc(s.x,s.y,s.r,0,7);fc.fill()});
+  conf=conf.filter(c=>(c.life-=dt)>0);
+  conf.forEach(c=>{c.vy+=700*dt;c.x+=c.vx*dt;c.y+=c.vy*dt;c.vx*=.99;c.rot+=c.vr*dt;fc.globalAlpha=Math.min(1,c.life);fc.fillStyle=c.c;fc.save();fc.translate(c.x,c.y);fc.rotate(c.rot);fc.fillRect(-c.w/2,-c.w/4,c.w,c.w/2);fc.restore()});
+  fc.globalAlpha=1;if(!busy||mode==='peek')draw();requestAnimationFrame(tick);
+}
+
+Object.entries(MODES).forEach(([k,v])=>{const b=document.createElement('button');b.innerHTML='<i>'+v.i+'</i>'+L(k);b.dataset.m=k;b.onclick=()=>{if(!busy)setMode(k)};$('#modes').appendChild(b)});
+Object.entries(THEMES).forEach(([k,v])=>{const b=document.createElement('button');b.title=L(k);b.style.background='linear-gradient(135deg,'+v.ac+','+v.col[1]+')';b.dataset.t=k;b.onclick=()=>setTheme(k);$('#themes').appendChild(b)});
+$('#go').onclick=start;
+$('#again').onclick=()=>{$('#sheet').classList.add('hide');start()};
+$('#skip').onclick=()=>{skip.add($('#sheet').dataset.d);$('#sheet').classList.add('hide');start()};
+$('#cfg').onclick=()=>{if(busy)return;renderChips();$('#pool').classList.remove('hide')};
+$('#close').onclick=()=>{$('#pool').classList.add('hide');renderCats();newRound()};
+$('#reset').onclick=()=>{ex.clear();put('ex',[]);renderChips()};
+$('#fbar').onclick=()=>{if(!busy)$('#fsheet').classList.remove('hide')};
+$('#x').onclick=()=>$('#sheet').classList.add('hide');
+$('#fdone').onclick=()=>$('#fsheet').classList.add('hide');
+$('#fsheet').onclick=e=>{if(e.target.id==='fsheet')$('#fsheet').classList.add('hide')};
+$('#sheet').onclick=e=>{if(e.target.id==='sheet')$('#sheet').classList.add('hide')};
+addEventListener('resize',()=>{fxSize();if(!busy){layout();draw()}});
+if(!cats.size)cats=new Set(CN);if(!types.size)types=new Set(TN);renderCats();fxSize();
+const tk0=q.get('theme')||get('theme','cyber');T=THEMES[tk0]||THEMES.cyber;T.k=THEMES[tk0]?tk0:'cyber';
+setTheme(THEMES[tk0]?tk0:'cyber');setMode(MODES[mode]?mode:'wheel');requestAnimationFrame(tick);
+</script></body></html>

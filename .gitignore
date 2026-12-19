@@ -1,0 +1,6 @@
+web/
+build/
+*.apk
+*.idsig
+*.keystore
+今天吃什麼.html
